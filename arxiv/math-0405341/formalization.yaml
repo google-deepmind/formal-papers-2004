@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+
+version: "v0.4"
+
+project:
+  name: "arxiv-math_0405341"
+  description: "Lean 4 formalization of \"A note on Talagrand's concentration inequality for empirical processes\" (arXiv:math/0405341v2)."
+  authors:
+    - "Google DeepMind"
+  license: "Apache-2.0"
+
+sources:
+  - title: "A note on Talagrand's concentration inequality for empirical processes"
+    authors:
+      - "Dmitry Panchenko"
+    id: "https://arxiv.org/abs/math/0405341"
+    type: "article"
+    relationship: "formalizes"
+    license: "CC-BY-4.0"
+    license_url: "https://creativecommons.org/licenses/by/4.0/"
+    author_endorsement: "not-contacted"
+    year: 2004
+    url: "https://arxiv.org/abs/math/0405341"
+    source_category: "arxiv"
+    arxiv: "math/0405341"
+    arxiv_version: "v2"
+    submitted_date: "2004-05-17"
+    updated_date: "2021-04-11"
+    venue: "2001 Elect. Comm. in Probab. 6, 55-65"
+    note: "source_tarball_sha256=be1a55bec05713c6c5b2f25c7c47cff38088904f40a27be237c97933e6af6da4"
+
+classification:
+  arxiv:
+    - "math.PR"
+
+related_formalizations:
+  - id: "https://github.com/leanprover-community/mathlib4"
+    relationship: "builds-on"
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+
+automation:
+  methods:
+    - method: "autonomous"
+      models:
+        - "Gemini 4"
+
+status:
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  sorry_count: 0
+  sorry_in_definitions: 0
+
+fidelity:
+  divergences: "See README.md"
+
+review:
+  status: "agent-reviewed"

@@ -1,0 +1,9 @@
+.lake/
+/build/
+/.source/
+/source/
+*.olean
+*.olean.*
+*.ilean
+*.trace
+*.hash

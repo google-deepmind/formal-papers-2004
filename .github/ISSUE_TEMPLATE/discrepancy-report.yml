@@ -1,0 +1,63 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: Report Discrepancy / Author Note
+description: Report a formalization discrepancy, statement-fidelity issue, citation/attribution issue, or author note.
+title: "[Discrepancy] "
+labels:
+  - discrepancy
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Formalizations in Formal Papers are AI-generated research artifacts and may miss an implicit domain convention, reflect an earlier manuscript revision, or contain a statement discrepancy. Thank you for helping improve accuracy.
+  - type: input
+    id: paper
+    attributes:
+      label: Paper / Source Work
+      description: arXiv ID, DOI, title of the source work, or PaperLib module.
+      placeholder: "e.g. arXiv:2407.14091"
+    validations:
+      required: true
+  - type: input
+    id: repo_path
+    attributes:
+      label: Repository Path
+      description: Repository and work directory (or Lean file path).
+      placeholder: "e.g. formal-papers-2024/arxiv/2407.14091"
+  - type: input
+    id: lean_module
+    attributes:
+      label: Lean Module / Declaration
+      description: Affected Lean module, declaration name, or TeX label (`\label{...}`).
+      placeholder: "e.g. Papers.arxiv_2407_14091.MainTheorem"
+  - type: dropdown
+    id: category
+    attributes:
+      label: Issue Category
+      options:
+        - Statement fidelity / formalization discrepancy
+        - Implicit convention or hypothesis clarification
+        - Newer arXiv / published revision
+        - Literature-links / citation or attribution issue
+        - Author note / other feedback
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: Describe the discrepancy, expected mathematical statement/convention, or suggested correction.
+    validations:
+      required: true
