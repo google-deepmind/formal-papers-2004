@@ -1,0 +1,142 @@
+# Copyright 2026 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+name: Formal Papers CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      paper_dir:
+        description: "Optional paper directory to verify (e.g. arxiv/2601.00032 or 1993/arxiv/cs-9301111); leave blank to check papers changed in HEAD^1..HEAD"
+        required: false
+        default: ""
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    name: Detect Affected Papers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      papers: ${{ steps.discover.outputs.papers }}
+      has_papers: ${{ steps.discover.outputs.has_papers }}
+
+    steps:
+      - name: Checkout repository metadata
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          path: repo
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: |
+            .github
+          sparse-checkout-cone-mode: true
+          persist-credentials: false
+
+      - name: Checkout Formal Papers CI tools
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: google-deepmind/formal-papers
+          path: tools
+          sparse-checkout: |
+            scripts
+          sparse-checkout-cone-mode: true
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Discover affected papers
+        id: discover
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+          INPUT_PAPER_DIR: ${{ inputs.paper_dir }}
+        run: python3 tools/scripts/period_ci.py detect --repo repo --paper-dir="$INPUT_PAPER_DIR"
+
+  verify:
+    name: Verify ${{ matrix.paper }}
+    needs: detect
+    if: needs.detect.outputs.has_papers == 'true'
+    runs-on: ubuntu-24.04-8core-formal-papers
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        paper: ${{ fromJson(needs.detect.outputs.papers) }}
+
+    steps:
+      - name: Raise vm.max_map_count for large .olean environments
+        run: |
+          target=1048576
+          if [ "$(cat /proc/sys/vm/max_map_count)" -lt "$target" ]; then
+            sudo -n sysctl -w vm.max_map_count="$target" >/dev/null 2>&1 \
+              || sysctl -w vm.max_map_count="$target" >/dev/null 2>&1 || true
+          fi
+
+      - name: Checkout paper package
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          path: repo
+          fetch-depth: 1
+          sparse-checkout: |
+            ${{ matrix.paper }}
+          sparse-checkout-cone-mode: true
+          persist-credentials: false
+
+      - name: Checkout Formal Papers CI tools
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: google-deepmind/formal-papers
+          path: tools
+          sparse-checkout: |
+            scripts
+          sparse-checkout-cone-mode: true
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Validate package structure, metadata, and static source gates
+        env:
+          PAPER_DIR: ${{ matrix.paper }}
+        run: python3 tools/scripts/period_ci.py check-static --paper-dir "repo/$PAPER_DIR"
+
+      - name: Install elan and fetch prebuilt caches
+        env:
+          PAPER_DIR: ${{ matrix.paper }}
+        run: |
+          set -euo pipefail
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf \
+            | sh -s -- -y --default-toolchain none --no-modify-path
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          (cd "repo/$PAPER_DIR" && lake resolve-deps)
+          python3 tools/scripts/lake_cache.py \
+            --root "repo/$PAPER_DIR" \
+            --cache-dir "${RUNNER_TEMP:-$PWD/.lake}/lake-cache-store"
+          rm -rf "$HOME/.cache/mathlib"
+
+      - name: Build, lint, module-system, and axiom audits
+        env:
+          PAPER_DIR: ${{ matrix.paper }}
+        run: python3 tools/scripts/period_ci.py audit --paper-dir "repo/$PAPER_DIR"
